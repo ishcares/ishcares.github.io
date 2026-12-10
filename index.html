@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Crypto Payment by Ishita Chaurasia</title>
+  <meta name="description" content="Accept Bitcoin payments in your app with a self-hosted BTCPay Server. Try a payment yourself. Built by Ishita Chaurasia.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+    :root {
+      --bg: #0c1424;
+      --panel: #131e33;
+      --panel-2: #192740;
+      --line: #263553;
+      --text: #e9eef6;
+      --soft: #a3b2c8;
+      --faint: #6f819d;
+      --btc: #f7931a;
+      --btc-glow: rgba(247, 147, 26, 0.22);
+      --paid: #34c785;
+      --font: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; color: var(--text); font-family: var(--font); font-size: 17px; line-height: 1.55;
+      background:
+        radial-gradient(900px 500px at 85% -10%, rgba(247,147,26,.10), transparent 60%),
+        var(--bg);
+      font-feature-settings: "tnum" 1;
+    }
+    h1, h2, h3 { margin: 0; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em; }
+    p { margin: 0; }
+    a { color: inherit; }
+    button { font: inherit; }
+    :focus-visible { outline: 3px solid #6aa3ff; outline-offset: 2px; border-radius: 6px; }
+
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* ---- Top bar ---- */
+    header { padding: 22px 0; }
+    header .wrap { display: flex; align-items: center; gap: 12px; }
+    .mark { width: 32px; height: 32px; border-radius: 50%; background: var(--btc); color: #1d1100; display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+    .name { font-weight: 600; font-size: 18px; }
+    .by { color: var(--faint); font-size: 15px; }
+    header nav { margin-left: auto; display: flex; gap: 8px; }
+
+    .btn {
+      font-weight: 600; font-size: 15px; text-decoration: none; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      padding: 11px 18px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text);
+    }
+    .btn:hover { border-color: #3b4d72; background: var(--panel); }
+    .btn-btc { background: var(--btc); color: #1d1100; border-color: var(--btc); }
+    .btn-btc:hover { background: #ffa23a; border-color: #ffa23a; }
+    .btn:disabled { opacity: .5; cursor: default; }
+
+    /* ---- Hero ---- */
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 56px; align-items: center; padding: 40px 0 24px; }
+    .hero h1 { font-size: clamp(38px, 5.4vw, 62px); max-width: 13ch; }
+    .hero .lead { margin-top: 18px; font-size: 19px; color: var(--soft); max-width: 46ch; }
+    .hero .cta { margin-top: 28px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .try-hint { margin-top: 14px; font-size: 14px; color: var(--faint); }
+
+    /* ---- Checkout (the interactive part) ---- */
+    .checkout {
+      background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 24px;
+      box-shadow: 0 30px 80px -30px rgba(0,0,0,.6), 0 0 0 1px rgba(247,147,26,.04);
+      min-height: 520px; display: flex; flex-direction: column;
+    }
+    .co-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--faint); }
+    .co-badge { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--panel-2); color: var(--soft); }
+    .co-body { flex: 1; display: flex; flex-direction: column; margin-top: 18px; }
+    .stage { display: none; flex-direction: column; flex: 1; animation: enter .35s ease; }
+    .stage.on { display: flex; }
+    @keyframes enter { from { opacity: 0; transform: translateY(6px); } }
+
+    .field { display: grid; gap: 6px; font-size: 14px; color: var(--soft); margin-top: 14px; }
+    .field input, .field select {
+      font: inherit; font-size: 17px; color: var(--text); background: var(--bg);
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; width: 100%;
+    }
+    .field input:focus, .field select:focus { border-color: var(--btc); outline: none; box-shadow: 0 0 0 3px var(--btc-glow); }
+    .row { display: grid; grid-template-columns: minmax(0,1fr) 110px; gap: 12px; }
+    .conv { margin-top: 18px; padding: 14px 16px; border-radius: 12px; background: var(--bg); display: flex; justify-content: space-between; align-items: baseline; }
+    .conv span { color: var(--faint); font-size: 14px; }
+    .conv b { font-family: var(--mono); font-weight: 500; font-size: 18px; color: var(--btc); }
+    .stage .btn-btc { width: 100%; margin-top: auto; padding: 15px; font-size: 16px; }
+    .small { font-size: 13px; color: var(--faint); text-align: center; margin-top: 10px; }
+
+    .inv-amt { text-align: center; font-family: var(--mono); font-size: 24px; font-weight: 500; }
+    .inv-fiat { text-align: center; color: var(--faint); font-size: 14px; }
+    .qr-box { margin: 16px auto 12px; padding: 12px; background: #fff; border-radius: 14px; width: 172px; height: 172px; position: relative; }
+    .qr { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(21, 1fr); }
+    .qr i { background: #0c1424; }
+    .qr i.o { background: transparent; }
+    .qr-logo { position: absolute; inset: 0; margin: auto; width: 36px; height: 36px; border-radius: 50%; background: var(--btc); border: 4px solid #fff; display: grid; place-items: center; font-weight: 700; color: #1d1100; font-size: 15px; }
+    .addr { font-family: var(--mono); font-size: 12px; color: var(--soft); text-align: center; overflow-wrap: anywhere; }
+    .timer { text-align: center; margin-top: 10px; font-size: 14px; color: var(--soft); }
+    .timer b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+
+    .chain { display: flex; align-items: center; gap: 8px; justify-content: center; margin: 26px 0 8px; }
+    .blk { width: 44px; height: 44px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--line); display: grid; place-items: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+    .blk.mined { background: var(--btc); border-color: var(--btc); color: #1d1100; animation: drop .5s cubic-bezier(.2,.9,.3,1.3); }
+    @keyframes drop { from { transform: translateY(-18px) scale(.8); opacity: 0; } }
+    .link { width: 10px; height: 2px; background: var(--line); }
+    .status-line { text-align: center; font-size: 15px; color: var(--soft); display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 12px; }
+    .spin { width: 16px; height: 16px; border: 2px solid var(--btc); border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .bar { height: 6px; border-radius: 3px; background: var(--panel-2); margin: 18px 0 0; overflow: hidden; }
+    .bar i { display: block; height: 100%; width: 0; background: var(--btc); transition: width .4s; }
+
+    .paid-mark { width: 84px; height: 84px; border-radius: 50%; margin: 18px auto 14px; display: grid; place-items: center; background: rgba(52,199,133,.14); color: var(--paid); animation: pop .5s cubic-bezier(.2,.9,.3,1.4); }
+    @keyframes pop { from { transform: scale(.6); opacity: 0; } }
+    .paid-title { text-align: center; font-size: 30px; color: var(--paid); }
+    .receipt { margin-top: 18px; border-top: 1px dashed var(--line); padding-top: 14px; font-size: 14px; display: grid; gap: 6px; }
+    .receipt div { display: flex; justify-content: space-between; gap: 12px; }
+    .receipt dt { color: var(--faint); }
+    .receipt dd { margin: 0; font-family: var(--mono); font-size: 13px; text-align: right; }
+
+    /* ---- Live event log, synced with the checkout ---- */
+    .log-wrap { margin-top: 56px; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 48px; align-items: start; }
+    .log-wrap h2 { font-size: 30px; }
+    .log-wrap .sub { margin-top: 12px; color: var(--soft); max-width: 40ch; }
+    .log { background: #0a111f; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; font-family: var(--mono); font-size: 13.5px; min-height: 260px; }
+    .log p.log-empty { display: block; color: var(--faint); }
+    .log p { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 4px 0; animation: enter .3s ease; }
+    .log time { color: var(--faint); }
+    .log .ok { color: var(--paid); }
+    .log .warn { color: var(--btc); }
+
+    /* ---- Sections ---- */
+    section { padding-top: 88px; }
+    section > h2 { font-size: 34px; max-width: 20ch; }
+    .features { margin-top: 32px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+    .features div { background: var(--panel); padding: 26px 28px; }
+    .features h3 { font-size: 19px; }
+    .features p { margin-top: 8px; color: var(--soft); font-size: 16px; max-width: 46ch; }
+
+    .about { margin-top: 88px; padding: 44px; border-radius: 22px; background: linear-gradient(135deg, #1b2a45, #131e33); border: 1px solid var(--line); display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 40px; align-items: end; }
+    .about h2 { font-size: 34px; }
+    .about p { margin-top: 12px; color: var(--soft); max-width: 50ch; font-size: 18px; }
+    .contact { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    footer { padding: 44px 0 52px; color: var(--faint); font-size: 14px; }
+
+    @media (max-width: 920px) {
+      .hero, .log-wrap { grid-template-columns: 1fr; }
+      .checkout { max-width: 460px; }
+      .features { grid-template-columns: 1fr; }
+      .about { grid-template-columns: 1fr; padding: 28px; }
+    }
+    @media (max-width: 560px) {
+      header .by { display: none; }
+      .name { white-space: nowrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- YOUR LINKS: fill these in. Any link left empty is hidden on the page. -->
+  <script>
+    const CONTACT = {
+      email: "chaurasiaishita44@gmail.com",
+      linkedin: "https://www.linkedin.com/in/ishitachaurasia/",
+      github: "https://github.com/ishcares",
+    };
+  </script>
+
+  <header>
+    <div class="wrap">
+      <span class="mark" aria-hidden="true">₿</span>
+      <span class="name">Crypto Payment</span>
+      <span class="by">by Ishita Chaurasia</span>
+      <nav><a class="btn" href="#contact">Contact</a></nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <div>
+        <h1>Does your app need to accept Bitcoin?</h1>
+        <p class="lead">Then what are you waiting for? I connect your app to a payment API that takes Bitcoin and tells your app the moment the money has arrived.</p>
+        <div class="cta">
+          <a class="btn btn-btc" href="#contact">Get it for your app</a>
+          <a class="btn" href="#how">How it works</a>
+        </div>
+        <p class="try-hint">Try the checkout on this page. It's a simulation: no real bitcoin moves.</p>
+      </div>
+
+      <!-- Interactive checkout -->
+      <div class="checkout" aria-live="polite">
+        <div class="co-head"><span>Checkout</span><span class="co-badge">Demo mode</span></div>
+        <div class="co-body">
+
+          <div class="stage on" data-stage="order">
+            <label class="field">What are you paying for?
+              <input id="desc" type="text" value="Test order" maxlength="60">
+            </label>
+            <div class="row">
+              <label class="field">Amount
+                <input id="amount" type="number" min="1" step="0.01" value="50" inputmode="decimal">
+              </label>
+              <label class="field">Currency
+                <select id="cur"><option>USD</option><option>EUR</option><option>GBP</option></select>
+              </label>
+            </div>
+            <div class="conv"><span>You'll pay about</span><b id="btc-preview">0.00000000 BTC</b></div>
+            <p class="small" style="text-align:left">Demo exchange rate. A real checkout uses the live rate.</p>
+            <button class="btn btn-btc" id="pay">Pay with Bitcoin</button>
+          </div>
+
+          <div class="stage" data-stage="invoice">
+            <div class="inv-amt" id="inv-btc"></div>
+            <div class="inv-fiat" id="inv-fiat"></div>
+            <div class="qr-box" aria-hidden="true"><div class="qr" id="qr"></div><div class="qr-logo">₿</div></div>
+            <div class="addr">bc1q8c6fshw2dlwun7ekn9qwf37cu2rn755upcp6el</div>
+            <div class="timer">Invoice expires in <b id="timer">15:00</b></div>
+            <button class="btn btn-btc" id="send">Send from my wallet</button>
+            <p class="small">In real life the customer scans the code with their wallet.</p>
+          </div>
+
+          <div class="stage" data-stage="confirm">
+            <div class="chain" aria-hidden="true">
+              <div class="blk">#101</div><span class="link"></span>
+              <div class="blk">#102</div><span class="link"></span>
+              <div class="blk">#103</div><span class="link"></span>
+              <div class="blk" id="new-block">…</div>
+            </div>
+            <div class="status-line" id="confirm-text"><span class="spin"></span> Payment seen, waiting for a block</div>
+            <div class="bar"><i id="bar"></i></div>
+            <p class="small" style="margin-top:auto">Blocks are sped up for the demo. On Bitcoin, one takes about 10 minutes.</p>
+          </div>
+
+          <div class="stage" data-stage="paid">
+            <div class="paid-mark"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+            <div class="paid-title">Paid</div>
+            <dl class="receipt">
+              <div><dt>For</dt><dd id="r-desc"></dd></div>
+              <div><dt>Amount</dt><dd id="r-fiat"></dd></div>
+              <div><dt>Bitcoin</dt><dd id="r-btc"></dd></div>
+              <div><dt>Confirmed in block</dt><dd>#104</dd></div>
+            </dl>
+            <button class="btn" id="again" style="margin-top:auto">Try another payment</button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="log-wrap" id="how">
+      <div>
+        <h2>What your app sees</h2>
+        <p class="sub">Every step of the payment you just made, as it reaches your app. The order only turns paid after the money is confirmed and checked twice.</p>
+      </div>
+      <div class="log" id="log" role="log" aria-label="Payment events">
+        <p class="log-empty">Click "Pay with Bitcoin" above to start.</p>
+      </div>
+    </div>
+
+    <section aria-labelledby="what">
+      <h2 id="what">What you get</h2>
+      <div class="features">
+        <div>
+          <h3>No middleman</h3>
+          <p>Payments go through your own BTCPay Server, straight to your wallet. No payment company holds your money or takes a cut.</p>
+        </div>
+        <div>
+          <h3>Paid means paid</h3>
+          <p>An order is only marked paid after the payment is confirmed and double-checked with BTCPay. Fake or repeated messages are ignored.</p>
+        </div>
+        <div>
+          <h3>Late and wrong amounts handled</h3>
+          <p>A payment that arrives a little late is still accepted. Too little, too much or far too late is flagged for a refund.</p>
+        </div>
+        <div>
+          <h3>A payment check you can read</h3>
+          <p>One click runs a report that compares your orders with what BTCPay received and explains any mismatch in plain English, so nothing slips through.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="about" id="contact">
+      <div>
+        <h2>Hi, I'm Ishita</h2>
+        <p>I build payment back ends. If your app should take Bitcoin, I can set it up for you, from the payment page to the order turning paid.</p>
+      </div>
+      <div class="contact">
+        <a class="btn btn-btc" data-link="email">Email me</a>
+        <a class="btn" data-link="linkedin" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="btn" data-link="github" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </main>
+
+  <footer><div class="wrap">Crypto Payment, built by Ishita Chaurasia with Java, Spring Boot, PostgreSQL and BTCPay Server.</div></footer>
+
+  <script>
+  (() => {
+    // ---- Contact links: fill from CONTACT; hide any that are empty ----
+    document.querySelectorAll("[data-link]").forEach((a) => {
+      const value = (CONTACT[a.dataset.link] || "").trim();
+      if (!value) { a.remove(); return; }
+      a.href = a.dataset.link === "email" ? "mailto:" + value : value;
+    });
+
+    // ---- Demo data (nothing here is real) ----
+    const DEMO_RATE = { USD: 95000, EUR: 88000, GBP: 75000 }; // fixed demo rates, 1 BTC in each currency
+    const $ = (id) => document.getElementById(id);
+    const stages = Object.fromEntries([...document.querySelectorAll("[data-stage]")].map((s) => [s.dataset.stage, s]));
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let timers = [];
+    let order = null;
+
+    const fiat = (amount, cur) => new Intl.NumberFormat(cur === "USD" ? "en-US" : "en-GB", { style: "currency", currency: cur }).format(amount);
+    const toBtc = (amount, cur) => (amount / DEMO_RATE[cur]).toFixed(8) + " BTC";
+    const later = (ms, fn) => timers.push(setTimeout(fn, reduced ? 0 : ms));
+    const show = (name) => Object.entries(stages).forEach(([k, s]) => s.classList.toggle("on", k === name));
+
+    function preview() {
+      const n = Number($("amount").value);
+      $("btc-preview").textContent = n > 0 ? toBtc(n, $("cur").value) : "-";
+      $("pay").disabled = !(n > 0) || !$("desc").value.trim();
+    }
+    ["amount", "cur", "desc"].forEach((id) => $(id).addEventListener("input", preview));
+    preview();
+
+    // Decorative QR-like pattern with the three corner squares a real code has.
+    const qr = $("qr");
+    const N = 21;
+    const finder = (r, c) => {
+      for (const [r0, c0] of [[0, 0], [0, N - 7], [N - 7, 0]]) {
+        const y = r - r0, x = c - c0;
+        if (y >= 0 && y < 7 && x >= 0 && x < 7) {
+          return y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4);
+        }
+      }
+      return null;
+    };
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const f = finder(r, c);
+      const on = f !== null ? f : ((r * 7 + c * 13 + r * c) % 5) < 2;
+      const i = document.createElement("i");
+      if (!on) i.className = "o";
+      qr.appendChild(i);
+    }
+
+    // ---- Event log ----
+    const log = $("log");
+    let t0 = 0;
+    function event(text, cls) {
+      if (log.querySelector(".log-empty")) log.innerHTML = "";
+      const s = ((Date.now() - t0) / 1000).toFixed(1).padStart(5, " ");
+      const p = document.createElement("p");
+      p.innerHTML = `<time>+${s}s</time><span class="${cls || ""}"></span>`;
+      p.querySelector("span").textContent = text;
+      log.appendChild(p);
+    }
+
+    // ---- Steps ----
+    let countdown;
+    $("pay").addEventListener("click", () => {
+      const amount = Number($("amount").value);
+      const cur = $("cur").value;
+      order = { desc: $("desc").value.trim(), amount, cur, btc: toBtc(amount, cur), id: Math.random().toString(16).slice(2, 10) };
+      t0 = Date.now();
+      log.innerHTML = "";
+      event(`Order ${order.id} created: ${fiat(amount, cur)}, status PENDING`);
+      $("pay").disabled = true;
+      later(500, () => {
+        event(`Invoice created by BTCPay Server: ${order.btc}`);
+        $("inv-btc").textContent = order.btc;
+        $("inv-fiat").textContent = fiat(amount, cur);
+        show("invoice");
+        let left = 15 * 60;
+        clearInterval(countdown);
+        countdown = setInterval(() => {
+          left = Math.max(0, left - 1);
+          $("timer").textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+        }, 1000);
+      });
+    });
+
+    $("send").addEventListener("click", () => {
+      clearInterval(countdown);
+      $("send").disabled = true;
+      show("confirm");
+      event("Customer sent the payment. Seen on the network, not yet confirmed", "warn");
+      $("bar").style.width = "15%";
+      later(1200, () => { $("bar").style.width = "55%"; });
+      later(2400, () => {
+        $("new-block").textContent = "#104";
+        $("new-block").classList.add("mined");
+        $("bar").style.width = "100%";
+        $("confirm-text").innerHTML = '<span class="spin"></span> Confirmed in block #104. Telling your app';
+        event("Block #104 mined: payment confirmed");
+      });
+      later(3300, () => event("Signed message from BTCPay received. Signature is valid"));
+      later(4100, () => event("Asked BTCPay again: invoice is settled, full amount"));
+      later(4800, () => {
+        event(`Order ${order.id} marked PAID`, "ok");
+        $("r-desc").textContent = order.desc;
+        $("r-fiat").textContent = fiat(order.amount, order.cur);
+        $("r-btc").textContent = order.btc;
+        show("paid");
+      });
+    });
+
+    $("again").addEventListener("click", () => {
+      timers.forEach(clearTimeout); timers = [];
+      $("new-block").textContent = "…";
+      $("new-block").classList.remove("mined");
+      $("bar").style.width = "0";
+      $("confirm-text").innerHTML = '<span class="spin"></span> Payment seen, waiting for a block';
+      $("send").disabled = false;
+      show("order");
+      preview();
+    });
+  })();
+  </script>
+</body>
+</html>
